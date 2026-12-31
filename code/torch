@@ -1,0 +1,128 @@
+(PWM pins)
+
+3 constant P1
+5 constant P2
+6 constant P3
+9 constant P4
+10 constant P5
+
+(Sensor)
+7 constant Sense
+
+: In (pin) IN Pins .setIn ;
+: Out (pin) IN Pins .setOut ;
+
+: Dr (pin) IN Pins .readDigital ;
+: Dw (value pin) IN Pins .writeDigital ;
+: Aw (value pin) IN Pins .writeAnalog ;
+
+
+: Off
+	0 P1 Dw
+	0 P2 Dw
+	0 P3 Dw
+	0 P4 Dw
+	0 P5 Dw
+;
+
+: WaitMovement
+	s" Sleeping" .str cr
+	
+	ret    (remove this to enable actual wait for movement)
+	Off
+	/1
+		Sense Dr ret?
+		5 deep-sleep   (0.5 second)		
+	&1 jmp
+;
+
+(Random generator)
+5301 constant Low
+11023 constant High
+
+variable Value
+
+: RndInit 
+	199 999 999 mL 
+	Low Value !
+;
+
+: Divisor
+	Value @ 1+
+	dup High > if drop Low then (wrap around?)
+	dup Value !
+;
+
+: Mod1 (--n)
+	xdup Divisor >L L% L>
+;
+
+: Rnd (max -- n)
+	Mod1 swap %
+;
+
+: Init
+	P1 Out
+	P2 Out
+	P3 Out
+	P4 Out
+	P5 Out
+	Sense In
+	RndInit
+;
+
+
+: Flicker 
+	255 Rnd P1 Aw
+	255 Rnd P2 Aw
+	255 Rnd P3 Aw
+	255 Rnd P4 Aw
+	255 Rnd P5 Aw
+	3 deep-sleep   (--128 millis--)
+;
+
+: Active  (exercise Flicker for 120 seconds)
+	1
+	/1
+		Flicker  (--128 ms--)
+		1+
+		dup 936 > if drop ret then
+		&1 jmp
+;
+
+
+(-------------------- testing ------------------)
+: t
+	RndInit
+	0
+	/1
+		250 Rnd . cr
+		1+
+		dup 60 > if drop ret then
+	&1 jmp
+;
+
+: t2
+	RndInit
+	
+	0	
+	/1	
+		255 Rnd P1 Aw
+		3 deep-sleep   (--128 millis--)
+		1+
+		dup 100 > if drop ret then
+	&1 jmp	
+;	
+	
+	
+(------------------- Main - autorun ------------)
+: Main
+	Init
+	/1
+		Active
+		WaitMovement
+	&1 jmp
+;
+
+
+
