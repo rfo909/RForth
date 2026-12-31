@@ -1,10 +1,13 @@
 (PWM pins)
 
-3 constant P1
-5 constant P2
-6 constant P3
-9 constant P4
-10 constant P5
+(two torches, with red and green wires -- blue NC)
+3 constant T1R
+5 constant T1G
+6 constant T2R
+9 constant T2G
+
+(a single red wire for the fire pit -- green and blue NC)
+10 constant PIT
 
 (Sensor)
 7 constant Sense
@@ -18,17 +21,24 @@
 
 
 : Off
-	0 P1 Dw
-	0 P2 Dw
-	0 P3 Dw
-	0 P4 Dw
-	0 P5 Dw
+	0 T1R Dw
+	0 T1G Dw
+	0 T2R Dw
+	0 T2G Dw
+	0 PIT Dw
 ;
 
-: WaitMovement
-	s" Sleeping" .str cr
+: On (-- for testing --)
+	250 T1R Aw
+	10 T1G Aw
+	1 T2R Dw
+	1 T2G Dw
+	1 PIT Dw
+;	
+
+: WaitMovement (-- check PIR sensor every 0.5 seconds --)
+	ret
 	
-	ret    (remove this to enable actual wait for movement)
 	Off
 	/1
 		Sense Dr ret?
@@ -62,31 +72,35 @@ variable Value
 ;
 
 : Init
-	P1 Out
-	P2 Out
-	P3 Out
-	P4 Out
-	P5 Out
+	T1R Out
+	T1G Out
+	T2R Out
+	T2G Out
+	PIT Out
 	Sense In
 	RndInit
 ;
 
 
+: RedGreen (-- green red)
+	80 175 Rnd + (red)
+	dup 25 / (red green)
+	swap
+;
 : Flicker 
-	255 Rnd P1 Aw
-	255 Rnd P2 Aw
-	255 Rnd P3 Aw
-	255 Rnd P4 Aw
-	255 Rnd P5 Aw
-	3 deep-sleep   (--128 millis--)
+	RedGreen T1R Aw T1G Aw
+	RedGreen T2R Aw T2G Aw
+	40 20 Rnd + PIT Aw
+	
+	100 delay
 ;
 
-: Active  (exercise Flicker for 120 seconds)
+: Active  (exercise Flicker for 70 seconds)
 	1
 	/1
-		Flicker  (--128 ms--)
+		Flicker  (--100 ms--)
 		1+
-		dup 936 > if drop ret then
+		dup 600 > if drop ret then
 		&1 jmp
 ;
 
@@ -107,10 +121,10 @@ variable Value
 	
 	0	
 	/1	
-		255 Rnd P1 Aw
+		255 Rnd T1R Aw
 		3 deep-sleep   (--128 millis--)
 		1+
-		dup 100 > if drop ret then
+		dup 100 > if drop On ret then
 	&1 jmp	
 ;	
 	
